@@ -17,6 +17,7 @@ const state = {
   signed: new Map(),      // image path -> {url, exp}
   previewBlob: null,
   refreshing: false,
+  lastDay: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -502,6 +503,7 @@ function senderName(senderId) {
 function renderMessages(scroll) {
   el.messages.innerHTML = '';
   let lastDay = null;
+  state.lastDay = null;
   for (const m of state.messages) {
     const day = dayLabel(m.created_at);
     if (day !== lastDay) {
@@ -510,6 +512,7 @@ function renderMessages(scroll) {
       d.textContent = day;
       el.messages.appendChild(d);
       lastDay = day;
+      state.lastDay = day;
     }
     el.messages.appendChild(messageNode(m));
   }
@@ -580,13 +583,13 @@ function messageNode(m) {
 function appendMessage(m) {
   state.messages.push(m);
   const nearBottom = el.messages.scrollHeight - el.messages.scrollTop - el.messages.clientHeight < 160;
-  const last = el.messages.querySelector('.msg-day:last-of-type');
   const day = dayLabel(m.created_at);
-  if (!last || last.textContent !== day) {
+  if (state.lastDay !== day) {
     const d = document.createElement('div');
     d.className = 'msg-day';
     d.textContent = day;
     el.messages.appendChild(d);
+    state.lastDay = day;
   }
   el.messages.appendChild(messageNode(m));
   if (nearBottom) el.messages.scrollTop = el.messages.scrollHeight;
