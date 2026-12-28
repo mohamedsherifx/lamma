@@ -66,12 +66,12 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
 .name-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
 #name-form { display: flex; flex-direction: column; gap: 12px; }
 
-input[type="text"], textarea {
+input[type="text"], input[type="tel"], input[type="password"], textarea {
   width: 100%; border: 1.5px solid var(--line); border-radius: 14px;
   padding: 13px 14px; font-family: inherit; font-size: 16px; color: var(--text);
   background: #FBFCFE; outline: none;
 }
-input[type="text"]:focus, textarea:focus { border-color: var(--cyan); background: #fff; box-shadow: 0 0 0 3px rgba(73,196,227,.16); }
+input[type="text"]:focus, input[type="tel"]:focus, input[type="password"]:focus, textarea:focus { border-color: var(--cyan); background: #fff; box-shadow: 0 0 0 3px rgba(73,196,227,.16); }
 input:focus-visible, textarea:focus-visible, button:focus-visible { outline: none; }
 
 .btn {
