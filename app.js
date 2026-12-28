@@ -293,7 +293,6 @@ el.backdrop.addEventListener('click', closeSheets);
 
 $('fab').addEventListener('click', () => openSheet(el.sheetMenu));
 $('btn-empty-invite').addEventListener('click', () => openInvite());
-$('btn-my-invite').addEventListener('click', () => openInvite());
 
 el.sheetMenu.addEventListener('click', async (e) => {
   const item = e.target.closest('.sheet-item');
@@ -735,7 +734,11 @@ function subscribeRealtime() {
       if (payload.new && payload.new.user_id === state.user.id) refreshRoomsSoon();
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms' }, () => refreshRoomsSoon())
-    .subscribe();
+    .subscribe((status) => console.log('[lamma] realtime', status));
+
+  if (new URLSearchParams(location.search).has('debug')) {
+    window.__lamma = { state, sb, refreshRooms, onIncoming };
+  }
 }
 
 async function onIncoming(row) {
