@@ -438,6 +438,7 @@ el.recoveryForm.addEventListener('submit', async (e) => {
     show(el.login);
     return;
   }
+  el.recoveryError.classList.add('hidden');
   el.recCodeInput.value = '';
   el.recNewPass.value = '';
   toast('اتغيرت كلمة السر ودخلت');
