@@ -462,7 +462,7 @@ function renderChatHeader() {
   el.chatAvatar.style.background = avatarColor(seed);
   if (room.kind === 'group') {
     const count = (room.member_ids || []).length || 1;
-    el.chatSubtitle.textContent = `${count} أعضاء`;
+    el.chatSubtitle.textContent = count === 1 ? 'عضو واحد' : count === 2 ? 'عضوان' : count <= 10 ? `${count} أعضاء` : `${count} عضو`;
   } else {
     el.chatSubtitle.textContent = 'محادثة خاصة';
   }
@@ -733,9 +733,7 @@ function subscribeRealtime() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
       onIncoming(payload.new);
     })
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_members' }, (payload) => {
-      if (payload.new && payload.new.user_id === state.user.id) refreshRoomsSoon();
-    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_members' }, () => refreshRoomsSoon())
     .subscribe((status) => console.log('[lamma] realtime', status));
 
   if (new URLSearchParams(location.search).has('debug')) {
