@@ -733,7 +733,6 @@ function subscribeRealtime() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_members' }, (payload) => {
       if (payload.new && payload.new.user_id === state.user.id) refreshRoomsSoon();
     })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms' }, () => refreshRoomsSoon())
     .subscribe((status) => console.log('[lamma] realtime', status));
 
   if (new URLSearchParams(location.search).has('debug')) {
