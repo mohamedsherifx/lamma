@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لمّة</title>
+<meta name="theme-color" content="#162D57">
+<meta name="description" content="لمّة — تطبيق مراسلة خاص بين الأصحاب">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="لمّة">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="boot" class="screen screen-boot">
+  <div class="boot-logo">
+    <img src="icons/icon-192.png" alt="" width="88" height="88">
+    <h1>لمّة</h1>
+    <p>مراسلة بينك وبين أصحابك</p>
+  </div>
+  <div class="spinner" aria-label="جاري التحميل"></div>
+</div>
+
+<div id="name-screen" class="screen screen-name hidden">
+  <div class="name-card">
+    <img src="icons/icon-192.png" alt="" width="72" height="72">
+    <h2>إسمك إيه؟</h2>
+    <p>الاسم دا اللي أصحابك هيشوفوه</p>
+    <form id="name-form" autocomplete="off">
+      <input id="name-input" type="text" maxlength="40" placeholder="اكتب اسمك" required>
+      <button class="btn btn-primary" type="submit">يلا نبدأ</button>
+    </form>
+    <p id="name-error" class="error-text hidden"></p>
+  </div>
+</div>
+
+<div id="home-screen" class="screen screen-home hidden">
+  <header class="topbar">
+    <div class="topbar-title">
+      <img src="icons/icon-192.png" alt="" width="28" height="28">
+      <span>لمّة</span>
+    </div>
+    <button id="btn-my-invite" class="icon-btn" aria-label="دعوة صاحبك" title="دعوة صاحبك">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </header>
+
+  <div id="offline-banner" class="offline-banner hidden">مفيش إنترنت — الرسايل هتتبعت لما الشبكة ترجع</div>
+
+  <main id="room-list" class="room-list"></main>
+
+  <div id="empty-state" class="empty-state hidden">
+    <img src="icons/icon-192.png" alt="" width="64" height="64">
+    <h3>مفيش محادثات لسة</h3>
+    <p>ابعت كود الدعوة لصاحبك، وأول ما يدخل هتفتح بينكم محادثة.</p>
+    <button id="btn-empty-invite" class="btn btn-primary">دعوة صاحبك</button>
+  </div>
+
+  <button id="fab" class="fab" aria-label="جديد">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</div>
+
+<div id="chat-screen" class="screen screen-chat hidden">
+  <header class="topbar chat-topbar">
+    <button id="btn-back" class="icon-btn" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="chat-head">
+      <div id="chat-avatar" class="avatar avatar-sm"></div>
+      <div class="chat-head-text">
+        <h2 id="chat-title">…</h2>
+        <span id="chat-subtitle"></span>
+      </div>
+    </div>
+    <button id="btn-chat-invite" class="icon-btn" aria-label="دعوة للمحادثة" title="دعوة">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.9-4.6 5.5-4.6S14 16 14.6 19"/><path d="M17 8.5v5M19.5 11h-5"/></svg>
+    </button>
+  </header>
+
+  <main id="messages" class="messages"></main>
+
+  <form id="composer" class="composer">
+    <button type="button" id="btn-image" class="icon-btn composer-icon" aria-label="صورة">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>
+    </button>
+    <input id="file-input" type="file" accept="image/*" hidden>
+    <textarea id="message-input" rows="1" placeholder="اكتب رسالة…" maxlength="4000"></textarea>
+    <button type="submit" id="btn-send" class="send-btn" aria-label="إرسال">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3.4 20.4l17.4-8.4c.8-.4.8-1.6 0-2L3.4 1.6c-.7-.3-1.4.2-1.4.9v5.6c0 .5.3.9.8 1l11.2 2.9-11.2 2.9c-.5.1-.8.5-.8 1v5.6c0 .7.7 1.2 1.4.9z"/></svg>
+    </button>
+  </form>
+
+  <div id="image-preview" class="image-preview hidden">
+    <img id="preview-img" alt="">
+    <div class="preview-actions">
+      <button id="preview-cancel" class="btn btn-ghost">إلغاء</button>
+      <button id="preview-send" class="btn btn-primary">إرسال</button>
+    </div>
+  </div>
+</div>
+
+<div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
+
+<section id="sheet-menu" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <button class="sheet-item" data-action="invite">
+    <span class="sheet-ico">👤</span>
+    <span><strong>دعوة صاحبك</strong><small>ابعتله كود ويفتح بينكم محادثة</small></span>
+  </button>
+  <button class="sheet-item" data-action="join">
+    <span class="sheet-ico">🔑</span>
+    <span><strong>الانضمام بكود</strong><small>لو حد بعتلك كود دعوة</small></span>
+  </button>
+  <button class="sheet-item" data-action="group">
+    <span class="sheet-ico">👥</span>
+    <span><strong>مجموعة جديدة</strong><small>مجموعة بينك وبين أصحابك</small></span>
+  </button>
+</section>
+
+<section id="sheet-invite" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <h3 id="invite-title">كود الدعوة بتاعك</h3>
+  <p class="sheet-note" id="invite-note">ابعت الكود أو اللينك لصاحبك، وأول ما يدخل هتفتح بينكم محادثة.</p>
+  <div id="invite-code" class="code-box">…</div>
+  <div class="sheet-actions">
+    <button id="btn-copy-link" class="btn btn-primary">نسخ اللينك</button>
+    <button id="btn-share-link" class="btn btn-outline">مشاركة</button>
+  </div>
+</section>
+
+<section id="sheet-join" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <h3>الانضمام بكود</h3>
+  <p class="sheet-note">حط الكود اللي وصلك من صاحبك.</p>
+  <form id="join-form" autocomplete="off">
+    <input id="join-input" type="text" placeholder="الكود" required>
+    <p id="join-error" class="error-text hidden"></p>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" type="submit">دخول</button>
+    </div>
+  </form>
+</section>
+
+<section id="sheet-group" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <h3>مجموعة جديدة</h3>
+  <p class="sheet-note">اسم المجموعة، وبعدها هتاخد كود تدعو بيه أصحابك.</p>
+  <form id="group-form" autocomplete="off">
+    <input id="group-input" type="text" maxlength="60" placeholder="اسم المجموعة" required>
+    <p id="group-error" class="error-text hidden"></p>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" type="submit">إنشاء</button>
+    </div>
+  </form>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

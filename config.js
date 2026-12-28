@@ -1,0 +1,4 @@
+window.LAMMA_CONFIG = {
+  supabaseUrl: "https://umghjsrmicpxgtwttwbs.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtZ2hqc3JtaWNweGd0d3R0d2JzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI2MDYsImV4cCI6MjExMzk4ODYwNn0.2u6xVrqNrUv1ts4Darl8128D9CXGGZW_Hom6UkY9nW8"
+};
