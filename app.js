@@ -57,7 +57,106 @@ const el = {
   groupInput: $('group-input'),
   groupError: $('group-error'),
   toast: $('toast'),
+  login: $('login-screen'),
+  loginForm: $('login-form'),
+  loginPhone: $('login-phone'),
+  loginPass: $('login-pass'),
+  loginError: $('login-error'),
+  phoneInput: $('phone-input'),
+  passInput: $('pass-input'),
+  sheetSecure: $('sheet-secure'),
+  secureForm: $('secure-form'),
+  securePhone: $('secure-phone'),
+  securePass: $('secure-pass'),
+  secureError: $('secure-error'),
+  sheetSettings: $('sheet-settings'),
+  settingsName: $('settings-name'),
+  settingsPhone: $('settings-phone'),
+  pwForm: $('pw-form'),
+  pwCurrent: $('pw-current'),
+  pwNew: $('pw-new'),
+  pwError: $('pw-error'),
 };
+
+/* ------------------------------------------------------------ accounts */
+
+const PHONE_DOMAIN = 'phone.lamma.app';
+
+// Accepts 01012345678, +201012345678, 00201012345678, 201012345678, with spaces or dashes.
+function normalizePhone(raw) {
+  let d = String(raw || '').replace(/[^0-9]/g, '');
+  if (!d) return null;
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = '20' + d.slice(1);
+  else if (d.length === 10 && d.startsWith('1')) d = '20' + d;
+  else if (d.length === 12 && d.startsWith('20')) d = d;
+  else if (d.length === 13 && d.startsWith('200')) d = '20' + d.slice(3);
+  if (!/^20(10|11|12|15)[0-9]{8}$/.test(d)) return null;
+  return d;
+}
+
+function phoneEmail(digits) { return digits + '@' + PHONE_DOMAIN; }
+
+function displayPhone(digits) {
+  if (!digits) return '';
+  return '0' + digits.slice(2);
+}
+
+function currentPhoneDigits() {
+  const email = (state.user && state.user.email) || '';
+  const at = email.indexOf('@' + PHONE_DOMAIN);
+  return at > 0 ? email.slice(0, at) : null;
+}
+
+function authErrorText(error) {
+  const m = (error && (error.message || error.error_description)) || '';
+  const code = (error && error.code) || '';
+  if (/already registered|already been registered|email_exists|User already registered/i.test(m) || code === 'user_already_exists') {
+    return 'الرقم دا معمول بيه حساب بالفعل — ادخل بيه من «عندك حساب؟ ادخل»';
+  }
+  if (/Invalid login credentials|invalid_credentials/i.test(m)) return 'الرقم أو كلمة السر غلط';
+  if (/Password should be at least|weak_password/i.test(m)) return 'كلمة السر قصيرة — 8 حروف على الأقل';
+  if (/For security purposes/i.test(m)) return 'استنى ثانية وجرّب تاني';
+  return 'حصلت مشكلة — جرّب تاني';
+}
+
+async function signUpWithPhone({ name, phone, password }) {
+  const digits = normalizePhone(phone);
+  if (!digits) return { error: 'الرقم مش صح — اكتبه زي 01012345678' };
+  if ((password || '').length < 8) return { error: 'كلمة السر لازم 8 حروف على الأقل' };
+
+  // upgrading an anonymous session keeps the same user id, so profile and rooms stay
+  const { error: upErr } = await sb.auth.updateUser({ email: phoneEmail(digits), password });
+  if (upErr) return { error: authErrorText(upErr) };
+
+  const { data: sess } = await sb.auth.getSession();
+  state.user = sess.session.user;
+  state.isAnonymous = false;
+
+  if (!state.profile) {
+    const { data, error } = await sb.from('profiles')
+      .insert({ id: state.user.id, display_name: name })
+      .select('id, display_name').single();
+    if (error && error.code !== '23505') return { error: 'مش عارفين نحفظ الاسم — جرّب تاني' };
+    if (data) state.profile = data; else await loadProfile();
+  } else if (name && name !== state.profile.display_name) {
+    await sb.from('profiles').update({ display_name: name }).eq('id', state.user.id);
+    state.profile = { ...state.profile, display_name: name };
+  }
+  return { ok: true };
+}
+
+async function signInWithPhone({ phone, password }) {
+  const digits = normalizePhone(phone);
+  if (!digits) return { error: 'الرقم مش صح — اكتبه زي 01012345678' };
+  await sb.auth.signOut();
+  const { data, error } = await sb.auth.signInWithPassword({ email: phoneEmail(digits), password });
+  if (error) return { error: authErrorText(error) };
+  state.user = data.user;
+  state.isAnonymous = false;
+  await loadProfile();
+  return { ok: true };
+}
 
 /* ------------------------------------------------------------------ utils */
 
@@ -138,6 +237,7 @@ async function boot() {
       session = data.session;
     }
     state.user = session.user;
+    state.isAnonymous = !!session.user.is_anonymous;
     await loadProfile();
   } catch (err) {
     console.error(err);
@@ -165,6 +265,11 @@ function route() {
     el.nameInput.focus();
     return;
   }
+  if (state.isAnonymous) {
+    openHome();
+    openSheet(el.sheetSecure);
+    return;
+  }
   if (state.pendingJoin) {
     const code = state.pendingJoin;
     state.pendingJoin = null;
@@ -186,25 +291,76 @@ el.nameForm.addEventListener('submit', async (e) => {
   }
   const btn = el.nameForm.querySelector('button');
   btn.disabled = true;
-  const { data, error } = await sb.from('profiles')
-    .insert({ id: state.user.id, display_name: name })
-    .select('id, display_name').single();
+  const res = await signUpWithPhone({ name, phone: el.phoneInput.value, password: el.passInput.value });
   btn.disabled = false;
-  if (error) {
-    if (error.code === '23505') { await loadProfile(); route(); return; }
-    el.nameError.textContent = 'مش عارفين نحفظ الاسم — جرّب تاني';
+  if (res.error) {
+    el.nameError.textContent = res.error;
     el.nameError.classList.remove('hidden');
-    console.error(error);
     return;
   }
-  state.profile = data;
+  el.passInput.value = '';
   route();
 });
+
+$('btn-go-login').addEventListener('click', () => {
+  show(el.login);
+  el.loginPhone.focus();
+});
+
+$('btn-go-signup').addEventListener('click', () => {
+  show(el.name);
+  el.nameInput.focus();
+});
+
+el.loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  el.loginError.classList.add('hidden');
+  const btn = el.loginForm.querySelector('button');
+  btn.disabled = true;
+  const res = await signInWithPhone({ phone: el.loginPhone.value, password: el.loginPass.value });
+  btn.disabled = false;
+  if (res.error) {
+    el.loginError.textContent = res.error;
+    el.loginError.classList.remove('hidden');
+    return;
+  }
+  el.loginPass.value = '';
+  route();
+});
+
+$('btn-forgot').addEventListener('click', () => {
+  toast('كلّم مسؤول التطبيق (محمد شريف) وهو يرجّعلك الدخول');
+});
+
+el.secureForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  el.secureError.classList.add('hidden');
+  const btn = el.secureForm.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  const res = await signUpWithPhone({
+    name: state.profile ? state.profile.display_name : '',
+    phone: el.securePhone.value,
+    password: el.securePass.value,
+  });
+  btn.disabled = false;
+  if (res.error) {
+    el.secureError.textContent = res.error;
+    el.secureError.classList.remove('hidden');
+    return;
+  }
+  el.securePass.value = '';
+  closeSheets();
+  toast('اتثبت الحساب — محادثاتك زي ما هي');
+});
+
+$('btn-secure-later').addEventListener('click', closeSheets);
 
 /* --------------------------------------------------------------- home */
 
 async function openHome() {
   show(el.home);
+  const anonBanner = $('anon-banner');
+  if (anonBanner) anonBanner.classList.toggle('hidden', !state.isAnonymous);
   subscribeRealtime();
   await refreshRooms();
 }
@@ -288,7 +444,7 @@ function openSheet(sheet) {
 }
 function closeSheets() {
   el.backdrop.classList.add('hidden');
-  for (const s of [el.sheetMenu, el.sheetInvite, el.sheetJoin, el.sheetGroup]) s.classList.add('hidden');
+  for (const s of [el.sheetMenu, el.sheetInvite, el.sheetJoin, el.sheetGroup, el.sheetSecure, el.sheetSettings]) s.classList.add('hidden');
 }
 el.backdrop.addEventListener('click', closeSheets);
 
@@ -753,6 +909,58 @@ async function onIncoming(row) {
     refreshRoomsSoon();
   }
 }
+
+/* ------------------------------------------------------------- account */
+
+$('btn-settings').addEventListener('click', () => {
+  el.settingsName.textContent = state.profile ? state.profile.display_name : '';
+  const digits = currentPhoneDigits();
+  el.settingsPhone.textContent = digits ? displayPhone(digits) : 'من غير رقم';
+  el.pwError.classList.add('hidden');
+  el.pwCurrent.value = '';
+  el.pwNew.value = '';
+  openSheet(el.sheetSettings);
+});
+
+$('anon-banner').addEventListener('click', () => openSheet(el.sheetSecure));
+
+el.pwForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  el.pwError.classList.add('hidden');
+  const digits = currentPhoneDigits();
+  if (!digits) {
+    el.pwError.textContent = 'ثبّت حسابك الأول برقمك';
+    el.pwError.classList.remove('hidden');
+    return;
+  }
+  const btn = el.pwForm.querySelector('button');
+  btn.disabled = true;
+  const check = await sb.auth.signInWithPassword({
+    email: phoneEmail(digits), password: el.pwCurrent.value,
+  });
+  if (check.error) {
+    btn.disabled = false;
+    el.pwError.textContent = 'كلمة السر الحالية غلط';
+    el.pwError.classList.remove('hidden');
+    return;
+  }
+  const { error } = await sb.auth.updateUser({ password: el.pwNew.value });
+  btn.disabled = false;
+  if (error) {
+    el.pwError.textContent = authErrorText(error);
+    el.pwError.classList.remove('hidden');
+    return;
+  }
+  el.pwCurrent.value = '';
+  el.pwNew.value = '';
+  toast('اتغيرت كلمة السر');
+});
+
+$('btn-logout').addEventListener('click', async () => {
+  if (!confirm('تسجيل الخروج؟ محادثاتك محفوظة على حسابك وهترجعها بالرقم وكلمة السر.')) return;
+  await sb.auth.signOut();
+  location.reload();
+});
 
 /* ---------------------------------------------------------------- misc */
 

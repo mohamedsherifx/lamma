@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 
@@ -31,13 +31,32 @@
 <div id="name-screen" class="screen screen-name hidden">
   <div class="name-card">
     <img src="icons/icon-192.png" alt="" width="72" height="72">
-    <h2>إسمك إيه؟</h2>
-    <p>الاسم دا اللي أصحابك هيشوفوه</p>
+    <h2>أهلاً بيك في لمّة</h2>
+    <p>اسمك ورقمك، ومحادثاتك تفضل محفوظة على حسابك.</p>
     <form id="name-form" autocomplete="off">
-      <input id="name-input" type="text" maxlength="40" placeholder="اكتب اسمك" required>
-      <button class="btn btn-primary" type="submit">يلا نبدأ</button>
+      <input id="name-input" type="text" maxlength="40" placeholder="اسمك" required>
+      <input id="phone-input" type="tel" inputmode="tel" placeholder="رقم الموبايل (01xxxxxxxxx)" required>
+      <input id="pass-input" type="password" placeholder="كلمة سر (8 حروف على الأقل)" required>
+      <button class="btn btn-primary" type="submit">إنشاء حساب</button>
     </form>
     <p id="name-error" class="error-text hidden"></p>
+    <button class="link-btn" id="btn-go-login" type="button">عندك حساب؟ ادخل</button>
+  </div>
+</div>
+
+<div id="login-screen" class="screen screen-name hidden">
+  <div class="name-card">
+    <img src="icons/icon-192.png" alt="" width="72" height="72">
+    <h2>تسجيل الدخول</h2>
+    <p>نفس الرقم وكلمة السر بتوعك.</p>
+    <form id="login-form" autocomplete="off">
+      <input id="login-phone" type="tel" inputmode="tel" placeholder="رقم الموبايل" required>
+      <input id="login-pass" type="password" placeholder="كلمة السر" required>
+      <button class="btn btn-primary" type="submit">دخول</button>
+    </form>
+    <p id="login-error" class="error-text hidden"></p>
+    <button class="link-btn" id="btn-forgot" type="button">نسيت كلمة السر؟</button>
+    <button class="link-btn" id="btn-go-signup" type="button">لسة معندكش حساب؟ اعمل واحد</button>
   </div>
 </div>
 
@@ -47,9 +66,13 @@
       <img src="icons/icon-192.png" alt="" width="28" height="28">
       <span>لمّة</span>
     </div>
+    <button id="btn-settings" class="icon-btn" aria-label="حسابي" title="حسابي">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+    </button>
   </header>
 
   <div id="offline-banner" class="offline-banner hidden">مفيش إنترنت — الرسايل هتتبعت لما الشبكة ترجع</div>
+  <button id="anon-banner" class="anon-banner hidden" type="button">حسابك مش متثبت — اضغط عشان تحفظ محادثاتك برقمك</button>
 
   <main id="room-list" class="room-list"></main>
 
@@ -159,9 +182,46 @@
   </form>
 </section>
 
+<section id="sheet-secure" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <h3>ثبّت حسابك</h3>
+  <p class="sheet-note">حط رقمك وكلمة سر، ومحادثاتك اللي عندك دلوقتي تفضل زي ما هي على نفس الحساب.</p>
+  <form id="secure-form" autocomplete="off">
+    <input id="secure-phone" type="tel" inputmode="tel" placeholder="رقم الموبايل (01xxxxxxxxx)" required>
+    <input id="secure-pass" type="password" placeholder="كلمة سر (8 حروف على الأقل)" required>
+    <p id="secure-error" class="error-text hidden"></p>
+    <div class="sheet-actions">
+      <button class="btn btn-outline" type="button" id="btn-secure-later">بعدين</button>
+      <button class="btn btn-primary" type="submit">ثبّت الحساب</button>
+    </div>
+  </form>
+</section>
+
+<section id="sheet-settings" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <h3>حسابي</h3>
+  <div class="account-row">
+    <div>
+      <div id="settings-name" class="account-name">—</div>
+      <div id="settings-phone" class="account-phone">—</div>
+    </div>
+    <button id="btn-logout" class="btn btn-outline btn-sm">تسجيل الخروج</button>
+  </div>
+  <p class="sheet-note">محادثاتك محفوظة على حسابك، تقدر تفتحها من أي جهاز بنفس الرقم وكلمة السر.</p>
+  <details class="pw-block">
+    <summary>تغيير كلمة السر</summary>
+    <form id="pw-form" autocomplete="off">
+      <input id="pw-current" type="password" placeholder="كلمة السر الحالية" required>
+      <input id="pw-new" type="password" placeholder="كلمة السر الجديدة (8 حروف على الأقل)" required>
+      <p id="pw-error" class="error-text hidden"></p>
+      <button class="btn btn-primary" type="submit">تغيير</button>
+    </form>
+  </details>
+</section>
+
 <div id="toast" class="toast hidden"></div>
 
-<script src="config.js?v=6"></script>
-<script type="module" src="app.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE = 'lamma-v6';
+const CACHE = 'lamma-v7';
 const SHELL = [
   './',
   'index.html',
