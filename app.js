@@ -76,6 +76,15 @@ const el = {
   pwCurrent: $('pw-current'),
   pwNew: $('pw-new'),
   pwError: $('pw-error'),
+  recovery: $('recovery-screen'),
+  recoveryForm: $('recovery-form'),
+  recPhone: $('rec-phone'),
+  recCodeInput: $('rec-code-input'),
+  recNewPass: $('rec-newpass'),
+  recoveryError: $('recovery-error'),
+  sheetRecCode: $('sheet-recovery-code'),
+  recCode: $('rec-code'),
+  recStatus: $('rec-status'),
 };
 
 /* ------------------------------------------------------------ accounts */
@@ -96,6 +105,31 @@ function normalizePhone(raw) {
 }
 
 function phoneEmail(digits) { return digits + '@' + PHONE_DOMAIN; }
+
+const REC_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function newRecoveryCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  let out = '';
+  for (const b of bytes) out += REC_ALPHABET[b % REC_ALPHABET.length];
+  return out;
+}
+
+function prettyCode(code) {
+  return code.slice(0, 4) + '-' + code.slice(4);
+}
+
+async function issueRecoveryCode() {
+  const code = newRecoveryCode();
+  const { error } = await sb.rpc('set_recovery_code', { p_code: code });
+  if (error) { console.error(error); toast('مش عارفين نعمل كود الاستعادة — جرّب تاني'); return null; }
+  return code;
+}
+
+function showRecoveryCode(code) {
+  el.recCode.textContent = prettyCode(code);
+  openSheet(el.sheetRecCode);
+}
 
 function displayPhone(digits) {
   if (!digits) return '';
@@ -133,17 +167,19 @@ async function signUpWithPhone({ name, phone, password }) {
   state.user = sess.session.user;
   state.isAnonymous = false;
 
+  let createdNew = false;
   if (!state.profile) {
     const { data, error } = await sb.from('profiles')
       .insert({ id: state.user.id, display_name: name })
       .select('id, display_name').single();
     if (error && error.code !== '23505') return { error: 'مش عارفين نحفظ الاسم — جرّب تاني' };
     if (data) state.profile = data; else await loadProfile();
+    createdNew = true;
   } else if (name && name !== state.profile.display_name) {
     await sb.from('profiles').update({ display_name: name }).eq('id', state.user.id);
     state.profile = { ...state.profile, display_name: name };
   }
-  return { ok: true };
+  return { ok: true, createdNew };
 }
 
 async function signInWithPhone({ phone, password }) {
@@ -161,7 +197,7 @@ async function signInWithPhone({ phone, password }) {
 /* ------------------------------------------------------------------ utils */
 
 function show(screen) {
-  for (const s of [el.boot, el.name, el.home, el.chat]) s.classList.add('hidden');
+  for (const s of [el.boot, el.name, el.home, el.chat, el.recovery]) s.classList.add('hidden');
   screen.classList.remove('hidden');
 }
 
@@ -299,6 +335,10 @@ el.nameForm.addEventListener('submit', async (e) => {
     return;
   }
   el.passInput.value = '';
+  if (res.createdNew) {
+    const code = await issueRecoveryCode();
+    if (code) { route(); showRecoveryCode(code); return; }
+  }
   route();
 });
 
@@ -329,7 +369,79 @@ el.loginForm.addEventListener('submit', async (e) => {
 });
 
 $('btn-forgot').addEventListener('click', () => {
-  toast('كلّم مسؤول التطبيق (محمد شريف) وهو يرجّعلك الدخول');
+  el.recoveryError.classList.add('hidden');
+  show(el.recovery);
+  el.recPhone.value = el.loginPhone.value || '';
+  el.recPhone.focus();
+});
+
+$('btn-rec-back').addEventListener('click', () => {
+  show(el.login);
+  el.loginPhone.focus();
+});
+
+$('btn-rec-copy').addEventListener('click', async () => {
+  const text = el.recCode.textContent;
+  try { await navigator.clipboard.writeText(text); toast('اتنسخ الكود'); }
+  catch { toast('انسخ الكود من فوق'); }
+});
+
+$('btn-rec-done').addEventListener('click', closeSheets);
+
+$('btn-rec-gen').addEventListener('click', async () => {
+  const has = !el.recStatus.textContent.includes('مفيش');
+  if (has && !confirm('كود جديد هيلغي القديم. متأكد؟')) return;
+  const code = await issueRecoveryCode();
+  if (!code) return;
+  el.recStatus.textContent = 'مفعّل';
+  closeSheets();
+  showRecoveryCode(code);
+});
+
+el.recoveryForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  el.recoveryError.classList.add('hidden');
+  const digits = normalizePhone(el.recPhone.value);
+  if (!digits) {
+    el.recoveryError.textContent = 'الرقم مش صح — اكتبه زي 01012345678';
+    el.recoveryError.classList.remove('hidden');
+    return;
+  }
+  if (el.recNewPass.value.length < 8) {
+    el.recoveryError.textContent = 'كلمة السر الجديدة لازم 8 حروف على الأقل';
+    el.recoveryError.classList.remove('hidden');
+    return;
+  }
+  const btn = el.recoveryForm.querySelector('button');
+  btn.disabled = true;
+  const { data: status, error } = await sb.rpc('reset_password_with_code', {
+    p_phone: digits,
+    p_code: el.recCodeInput.value.replace(/[^A-Za-z0-9]/g, ''),
+    p_new_password: el.recNewPass.value,
+  });
+  if (error || status !== 'ok') {
+    btn.disabled = false;
+    el.recoveryError.textContent =
+      status === 'too_many_attempts' ? 'محاولات كتير غلط — استنى ربع ساعة وجرّب تاني'
+      : status === 'no_recovery_code' ? 'الحساب دا معملش كود استعادة — كلّم مسؤول التطبيق'
+      : status === 'weak_password' ? 'كلمة السر قصيرة — 8 حروف على الأقل'
+      : 'الكود أو الرقم مش صح';
+    el.recoveryError.classList.remove('hidden');
+    if (error) console.error(error);
+    return;
+  }
+  const res = await signInWithPhone({ phone: digits, password: el.recNewPass.value });
+  btn.disabled = false;
+  if (res.error) {
+    el.recoveryError.textContent = 'اتغيرت كلمة السر — ادخل بيها من شاشة الدخول';
+    el.recoveryError.classList.remove('hidden');
+    show(el.login);
+    return;
+  }
+  el.recCodeInput.value = '';
+  el.recNewPass.value = '';
+  toast('اتغيرت كلمة السر ودخلت');
+  route();
 });
 
 el.secureForm.addEventListener('submit', async (e) => {
@@ -444,7 +556,7 @@ function openSheet(sheet) {
 }
 function closeSheets() {
   el.backdrop.classList.add('hidden');
-  for (const s of [el.sheetMenu, el.sheetInvite, el.sheetJoin, el.sheetGroup, el.sheetSecure, el.sheetSettings]) s.classList.add('hidden');
+  for (const s of [el.sheetMenu, el.sheetInvite, el.sheetJoin, el.sheetGroup, el.sheetSecure, el.sheetSettings, el.sheetRecCode]) s.classList.add('hidden');
 }
 el.backdrop.addEventListener('click', closeSheets);
 
@@ -919,7 +1031,11 @@ $('btn-settings').addEventListener('click', () => {
   el.pwError.classList.add('hidden');
   el.pwCurrent.value = '';
   el.pwNew.value = '';
+  el.recStatus.textContent = '…';
   openSheet(el.sheetSettings);
+  sb.rpc('has_recovery_code').then(({ data }) => {
+    el.recStatus.textContent = data ? 'مفعّل' : 'مفيش كود للاستعادة';
+  }).catch(() => { el.recStatus.textContent = ''; });
 });
 
 $('anon-banner').addEventListener('click', () => openSheet(el.sheetSecure));

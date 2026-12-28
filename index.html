@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 
@@ -57,6 +57,22 @@
     <p id="login-error" class="error-text hidden"></p>
     <button class="link-btn" id="btn-forgot" type="button">نسيت كلمة السر؟</button>
     <button class="link-btn" id="btn-go-signup" type="button">لسة معندكش حساب؟ اعمل واحد</button>
+  </div>
+</div>
+
+<div id="recovery-screen" class="screen screen-name hidden">
+  <div class="name-card">
+    <img src="icons/icon-192.png" alt="" width="72" height="72">
+    <h2>استعادة كلمة السر</h2>
+    <p>رقمك، وكود الاستعادة اللي احتفظت بيه، وكلمة سر جديدة.</p>
+    <form id="recovery-form" autocomplete="off">
+      <input id="rec-phone" type="tel" inputmode="tel" placeholder="رقم الموبايل" required>
+      <input id="rec-code-input" type="text" placeholder="كود الاستعادة (8 حروف)" required>
+      <input id="rec-newpass" type="password" placeholder="كلمة السر الجديدة (8 حروف على الأقل)" required>
+      <button class="btn btn-primary" type="submit">تغيير كلمة السر</button>
+    </form>
+    <p id="recovery-error" class="error-text hidden"></p>
+    <button class="link-btn" id="btn-rec-back" type="button">رجوع لتسجيل الدخول</button>
   </div>
 </div>
 
@@ -197,6 +213,17 @@
   </form>
 </section>
 
+<section id="sheet-recovery-code" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <h3>كود الاستعادة</h3>
+  <p class="sheet-note">احفظ الكود دا في مكان آمن. لو نسيت كلمة السر، هتستخدمه مع رقمك عشان تحط كلمة سر جديدة. الكود مش هيظهر تاني.</p>
+  <div id="rec-code" class="code-box">…</div>
+  <div class="sheet-actions">
+    <button id="btn-rec-copy" class="btn btn-primary" type="button">نسخ الكود</button>
+    <button id="btn-rec-done" class="btn btn-outline" type="button">حفظته</button>
+  </div>
+</section>
+
 <section id="sheet-settings" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-handle"></div>
   <h3>حسابي</h3>
@@ -208,6 +235,13 @@
     <button id="btn-logout" class="btn btn-outline btn-sm">تسجيل الخروج</button>
   </div>
   <p class="sheet-note">محادثاتك محفوظة على حسابك، تقدر تفتحها من أي جهاز بنفس الرقم وكلمة السر.</p>
+  <div class="account-row">
+    <div>
+      <div class="account-name">كود الاستعادة</div>
+      <div id="rec-status" class="account-phone">—</div>
+    </div>
+    <button id="btn-rec-gen" class="btn btn-outline btn-sm" type="button">كود جديد</button>
+  </div>
   <details class="pw-block">
     <summary>تغيير كلمة السر</summary>
     <form id="pw-form" autocomplete="off">
@@ -221,7 +255,7 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="config.js?v=8"></script>
-<script type="module" src="app.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
